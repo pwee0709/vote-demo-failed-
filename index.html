@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新山宽柔中学电脑协会理事选举系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .hidden {
+            display: none;
+        }
+        .logo {
+            max-width: 120px;
+            margin: 0 auto;
+        }
+        .card {
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .progress {
+            height: 10px;
+            border-radius: 5px;
+            background-color: #e2e8f0;
+        }
+        .progress-bar {
+            height: 10px;
+            border-radius: 5px;
+            background-color: #4f46e5;
+        }
+        @media print {
+            .no-print {
+                display: none;
+            }
+            body {
+                background-color: white;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container mx-auto px-4 py-8">
+        <!-- 标题区域 -->
+        <div class="text-center mb-10">
+            <h1 class="text-3xl font-bold text-indigo-800">新山宽柔中学电脑协会</h1>
+            <h2 class="text-2xl font-bold text-indigo-600 mt-2">理事改选投票系统</h2>
+            <p class="text-gray-600 mt-2">2023-2024学年度</p>
+        </div>
+
+        <!-- 登录部分 -->
+        <div id="login-section" class="max-w-md mx-auto bg-white rounded-lg shadow-md p-8 mb-10">
+            <h3 class="text-xl font-semibold text-center mb-6">用户登录</h3>
+            <div class="mb-4">
+                <label for="email" class="block text-gray-700 mb-2">电邮地址</label>
+                <input type="email" id="email" placeholder="请输入你的@foonyew.edu.my邮箱" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <p id="email-error" class="text-red-500 text-sm mt-1 hidden">请输入有效的foonyew.edu.my邮箱地址</p>
+            </div>
+            <div class="mb-4">
+                <label for="password" class="block text-gray-700 mb-2">密码</label>
+                <input type="password" id="password" placeholder="请输入密码" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <button id="login-btn" class="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition duration-300">登录</button>
+            <div class="mt-4 text-center text-sm text-gray-600">
+                <p>学生请使用学校邮箱登录</p>
+                <p>管理员可使用admin账号和admin123密码登录</p>
+            </div>
+        </div>
+
+        <!-- 用户投票区域 -->
+        <div id="voting-section" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="current-position" class="text-xl font-semibold">当前投票: <span id="position-name">正会长</span></h3>
+                    <div>
+                        <span id="user-email" class="text-gray-600 mr-4">用户: student@foonyew.edu.my</span>
+                        <button id="logout-btn" class="text-red-500 hover:text-red-700">退出登录</button>
+                    </div>
+                </div>
+                
+                <div id="candidates-container" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <!-- 候选人卡片将通过JS动态加载 -->
+                </div>
+                
+                <button id="submit-vote" class="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition duration-300 mt-4">
+                    提交投票
+                </button>
+                
+                <div class="mt-4 text-center text-sm text-gray-600">
+                    <p>注意: 每个职位只能投票一次，提交后无法更改</p>
+                </div>
+            </div>
+            
+            <div id="voting-completed" class="hidden bg-white rounded-lg shadow-md p-6 text-center">
+                <i class="fas fa-check-circle text-green-500 text-5xl mb-4"></i>
+                <h3 class="text-xl font-semibold mb-2">投票已完成</h3>
+                <p>感谢您参与新山宽柔中学电脑协会理事改选投票。</p>
+                <p class="mt-2">您已完成所有开放职位的投票。</p>
+            </div>
+            
+            <div id="voting-waiting" class="hidden bg-white rounded-lg shadow-md p-6 text-center">
+                <i class="fas fa-hourglass-half text-yellow-500 text-5xl mb-4"></i>
+                <h3 class="text-xl font-semibold mb-2">等待下一轮投票开放</h3>
+                <p>当前没有可以投票的职位。</p>
+                <p class="mt-2">请等待管理员开放下一轮投票。</p>
+            </div>
+        </div>
+
+        <!-- 管理员控制面板 -->
+        <div id="admin-section" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-semibold">管理员控制面板</h3>
+                    <div>
+                        <button id="admin-logout-btn" class="text-red-500 hover:text-red-700">退出登录</button>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <h4 class="text-lg font-medium mb-3">开放投票控制</h4>
+                    <div class="bg-gray-100 p-4 rounded-lg">
+                        <div class="mb-3">
+                            <label class="block text-gray-700 mb-2">当前开放投票的职位</label>
+                            <select id="active-position" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="none">无 - 关闭所有投票</option>
+                                <option value="president">正会长</option>
+                                <option value="discipline">纪律副会长</option>
+                                <option value="finance">财政</option>
+                                <option value="secretary">文书</option>
+                                <option value="logistics">总务</option>
+                                <option value="information">资料</option>
+                                <option value="news">快讯</option>
+                                <option value="recreation">康乐</option>
+                                <option value="research">研教</option>
+                                <option value="activities">活动副会长</option>
+                            </select>
+                        </div>
+                        <button id="update-active-position" class="bg-indigo-600 text-white py-2 px-4 rounded-lg hover:bg-indigo-700 transition duration-300">
+                            更新开放投票
+                        </button>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-medium mb-3">投票结果统计</h4>
+                    <div id="results-container" class="space-y-6">
+                        <!-- 投票结果将通过JS动态加载 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟数据库
+        const DB = {
+            init() {
+                if (!localStorage.getItem('fyVotingSystem')) {
+                    const initialData = {
+                        users: {},
+                        votes: {},
+                        activePosition: 'none',
+                        positions: {
+                            president: {
+                                name: '正会长',
+                                candidates: ['L同学', 'B同学'],
+                                votes: {}
+                            },
+                            discipline: {
+                                name: '纪律副会长',
+                                candidates: ['C同学', 'A同学'],
+                                votes: {}
+                            },
+                            finance: {
+                                name: '财政',
+                                candidates: ['D同学', 'E同学'],
+                                votes: {}
+                            },
+                            secretary: {
+                                name: '文书',
+                                candidates: ['F同学', 'G同学'],
+                                votes: {}
+                            },
+                            logistics: {
+                                name: '总务',
+                                candidates: ['H同学', 'I同学'],
+                                votes: {}
+                            },
+                            information: {
+                                name: '资料',
+                                candidates: ['J同学', 'K同学'],
+                                votes: {}
+                            },
+                            news: {
+                                name: '快讯',
+                                candidates: ['L同学', 'M同学'],
+                                votes: {}
+                            },
+                            recreation: {
+                                name: '康乐',
+                                candidates: ['N同学', 'O同学'],
+                                votes: {}
+                            },
+                            research: {
+                                name: '研教',
+                                candidates: ['P同学', 'Q同学'],
+                                votes: {}
+                            },
+                            activities: {
+                                name: '活动副会长',
+                                candidates: ['R同学', 'S同学'],
+                                votes: {}
+                            }
+                        }
+                    };
+                    localStorage.setItem('fyVotingSystem', JSON.stringify(initialData));
+                }
+                return JSON.parse(localStorage.getItem('fyVotingSystem'));
+            },
+            save(data) {
+                localStorage.setItem('fyVotingSystem', JSON.stringify(data));
+            },
+            getData() {
+                return JSON.parse(localStorage.getItem('fyVotingSystem'));
+            }
+        };
+
+        // 初始化数据
+        DB.init();
+
+        // 登录逻辑
+        const loginBtn = document.getElementById('login-btn');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const emailError = document.getElementById('email-error');
+        const loginSection = document.getElementById('login-section');
+        const votingSection = document.getElementById('voting-section');
+        const adminSection = document.getElementById('admin-section');
+        const userEmail = document.getElementById('user-email');
+        const logoutBtn = document.getElementById('logout-btn');
+        const adminLogoutBtn = document.getElementById('admin-logout-btn');
+
+        // 投票相关元素
+        const positionName = document.getElementById('position-name');
+        const candidatesContainer = document.getElementById('candidates-container');
+        const submitVoteBtn = document.getElementById('submit-vote');
+        const votingCompleted = document.getElementById('voting-completed');
+        const votingWaiting = document.getElementById('voting-waiting');
+
+        // 管理员相关元素
+        const activePositionSelect = document.getElementById('active-position');
+        const updateActivePositionBtn = document.getElementById('update-active-position');
+        const resultsContainer = document.getElementById('results-container');
+
+        // 登录功能
+        loginBtn.addEventListener('click', () => {
+            const email = emailInput.value.trim();
+            const password = passwordInput.value.trim();
+            
+            // 管理员登录
+            if (email === 'admin' && password === 'admin123') {
+                loginSection.classList.add('hidden');
+                adminSection.classList.remove('hidden');
+                loadAdminPanel();
+                return;
+            }
+            
+            // 学生邮箱验证
+            const emailRegex = /@foonyew\.edu\.my$/i;
+            if (!emailRegex.test(email)) {
+                emailError.classList.remove('hidden');
+                return;
+            }
+            
+            // 正常学生登录
+            emailError.classList.add('hidden');
+            loginSection.classList.add('hidden');
+            votingSection.classList.remove('hidden');
+            userEmail.textContent = `用户: ${email}`;
+            
+            // 记录用户登录状态
+            const data = DB.getData();
+            if (!data.users[email]) {
+                data.users[email] = {
+                    votedPositions: []
+                };
+                DB.save(data);
+            }
+            
+            // 加载投票界面
+            checkVotingStatus(email);
+        });
+
+        // 退出登录
+        logoutBtn.addEventListener('click', () => {
+            votingSection.classList.add('hidden');
+            loginSection.classList.remove('hidden');
+            emailInput.value = '';
+            passwordInput.value = '';
+        });
+
+        adminLogoutBtn.addEventListener('click', () => {
+            adminSection.classList.add('hidden');
+            loginSection.classList.remove('hidden');
+            emailInput.value = '';
+            passwordInput.value = '';
+        });
+
+        // 检查投票状态
+        function checkVotingStatus(email) {
+            const data = DB.getData();
+            const activePosition = data.activePosition;
+            
+            // 如果没有开放的投票
+            if (activePosition === 'none') {
+                document.getElementById('current-position').classList.add('hidden');
+                candidatesContainer.classList.add('hidden');
+                submitVoteBtn.classList.add('hidden');
+                votingCompleted.classList.add('hidden');
+                votingWaiting.classList.remove('hidden');
+                return;
+            }
+            
+            // 检查用户是否已经投过当前开放的职位
+            const hasVoted = data.users[email].votedPositions.includes(activePosition);
+            
+            if (hasVoted) {
+                // 检查是否已投完所有开放的投票
+                document.getElementById('current-position').classList.add('hidden');
+                candidatesContainer.classList.add('hidden');
+                submitVoteBtn.classList.add('hidden');
+                votingWaiting.classList.remove('hidden');
+                votingCompleted.classList.add('hidden');
+            } else {
+                // 显示当前开放投票
+                document.getElementById('current-position').classList.remove('hidden');
+                candidatesContainer.classList.remove('hidden');
+                submitVoteBtn.classList.remove('hidden');
+                votingWaiting.classList.add('hidden');
+                votingCompleted.classList.add('hidden');
+                
+                // 加载候选人
+                positionName.textContent = data.positions[activePosition].name;
+                loadCandidates(activePosition);
+            }
+        }
+
+        // 加载候选人
+        function loadCandidates(positionKey) {
+            const data = DB.getData();
+            const position = data.positions[positionKey];
+            candidatesContainer.innerHTML = '';
+            
+            position.candidates.forEach((candidate, index) => {
+                const card = document.createElement('div');
+                card.className = 'card bg-white border rounded-lg p-6 text-center cursor-pointer hover:border-indigo-500';
+                card.dataset.candidate = candidate;
+                
+                card.innerHTML = `
+                    <div class="mb-4">
+                        <i class="fas fa-user-circle text-5xl text-indigo-600"></i>
+                    </div>
+                    <h4 class="text-xl font-medium mb-2">${candidate}</h4>
+                    <p class="text-gray-600">候选人 #${index + 1}</p>
+                    <div class="mt-4 candidate-check hidden">
+                        <i class="fas fa-check-circle text-green-500 text-2xl"></i>
+                    </div>
+                `;
+                
+                card.addEventListener('click', () => {
+                    // 清除所有选中状态
+                    document.querySelectorAll('.candidate-check').forEach(check => {
+                        check.classList.add('hidden');
+                    });
+                    document.querySelectorAll('.card').forEach(c => {
+                        c.classList.remove('border-green-500');
+                        c.classList.remove('bg-green-50');
+                    });
+                    
+                    // 设置当前选中
+                    card.querySelector('.candidate-check').classList.remove('hidden');
+                    card.classList.add('border-green-500');
+                    card.classList.add('bg-green-50');
+                });
+                
+                candidatesContainer.appendChild(card);
+            });
+        }
+
+        // 提交投票
+        submitVoteBtn.addEventListener('click', () => {
+            const selectedCard = document.querySelector('.card .candidate-check:not(.hidden)');
+            
+            if (!selectedCard) {
+                alert('请选择一位候选人');
+                return;
+            }
+            
+            const candidate = selectedCard.closest('.card').dataset.candidate;
+            const data = DB.getData();
+            const activePosition = data.activePosition;
+            const email = userEmail.textContent.replace('用户: ', '');
+            
+            // 记录投票
+            if (!data.positions[activePosition].votes[candidate]) {
+                data.positions[activePosition].votes[candidate] = 0;
+            }
+            data.positions[activePosition].votes[candidate]++;
+            
+            // 记录用户已投票
+            data.users[email].votedPositions.push(activePosition);
+            
+            DB.save(data);
+            alert('投票成功！');
+            
+            // 刷新投票界面
+            checkVotingStatus(email);
+        });
+
+        // 管理员面板
+        function loadAdminPanel() {
+            const data = DB.getData();
+            
+            // 设置当前活跃职位
+            activePositionSelect.value = data.activePosition;
+            
+            // 加载投票结果
+            loadVoteResults();
+        }
+
+        // 更新活跃投票职位
+        updateActivePositionBtn.addEventListener('click', () => {
+            const data = DB.getData();
+            data.activePosition = activePositionSelect.value;
+            DB.save(data);
+            alert('已更新开放投票职位');
+            loadVoteResults();
+        });
+
+        // 加载投票结果
+        function loadVoteResults() {
+            const data = DB.getData();
+            resultsContainer.innerHTML = '';
+            
+            for (const positionKey in data.positions) {
+                const position = data.positions[positionKey];
+                const resultDiv = document.createElement('div');
+                resultDiv.className = 'bg-gray-100 p-4 rounded-lg';
+                
+                // 计算总票数
+                let totalVotes = 0;
+                for (const candidate in position.votes) {
+                    totalVotes += position.votes[candidate];
+                }
+                
+                // 构建结果HTML
+                let candidatesHtml = '';
+                position.candidates.forEach(candidate => {
+                    const votes = position.votes[candidate] || 0;
+                    const percentage = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+                    
+                    candidatesHtml += `
+                        <div class="mb-3">
+                            <div class="flex justify-between mb-1">
+                                <span>${candidate}</span>
+                                <span>${votes} 票 (${percentage}%)</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                resultDiv.innerHTML = `
+                    <h5 class="font-medium text-lg mb-3">${position.name} ${positionKey === data.activePosition ? '<span class="text-green-500 text-sm">(当前开放)</span>' : ''}</h5>
+                    <p class="mb-3 text-sm text-gray-600">总投票数: ${totalVotes}</p>
+                    ${candidatesHtml}
+                `;
+                
+                resultsContainer.appendChild(resultDiv);
+            }
+        }
+
+        // 初始加载
+        if (localStorage.getItem('currentUser') === 'admin') {
+            loginSection.classList.add('hidden');
+            adminSection.classList.remove('hidden');
+            loadAdminPanel();
+        }
+    </script>
+</body>
+</html>
